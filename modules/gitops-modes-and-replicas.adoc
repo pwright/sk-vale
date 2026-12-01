@@ -1,0 +1,18 @@
+[id="gitops-modes-and-replicas_{context}_{context}"]
+:_mod-docs-content-type: CONCEPT
+= Synchronization modes and replicas
+
+[role="_abstract"]
+The synchronization mode determines whether multiple replicas can run.
+
+Pull mode (recommended for high availability):: Every sidecar pulls from the same remote repository independently. Any replica can serve requests, and losing one does not lose data because the replacement clones the repository again from the remote. Pull mode is the default.
+
+Push mode (single replica only):: In push mode, CI runs `git push` to an SSH server in the sidecar, reached through a Service. A Service sends each connection to one of its pods, so the push lands in one pod's volume and the other replicas never receive it. Their data silently diverges. For this reason, *push mode supports a single replica only*.
++
+Because push mode uses an `emptyDir` volume and the sidecar has no remote repository to clone from, a pod replacement (by a rollout, node drain, or eviction) starts with an empty repository. The registry has no data until CI pushes again, and with a single replica nothing serves in the meantime. To mitigate this, CI should push on a schedule as well as on change. Operator support for a persistent volume in this case is tracked in link:https://github.com/Apicurio/apicurio-registry/issues/11132[#11132].
++
+NOTE: An `emptyDir` survives container restarts within the same pod. Only a full pod replacement deletes the volume.
+
+IMPORTANT: Do not configure `replicas > 1` with push mode. Running push mode with multiple replicas causes silent data divergence across replicas. In push mode, the {operator} always runs one replica with the `Recreate` deployment strategy, and creates no HorizontalPodAutoscaler or PodDisruptionBudget. `Recreate` matters even with a single replica: every rollout has a short outage while the old pod terminates and the new one starts. If `replicas > 1` or autoscaling is set, the {operator} also records a `ValidationError` condition on the CR explaining that the setting is ignored.
+
+

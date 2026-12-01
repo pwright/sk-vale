@@ -1,0 +1,183 @@
+[id="mcp-server-available-tools_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= Available MCP tools
+
+[role="_abstract"]
+The {registry} MCP server provides the following tools for LLM clients to call. Claude Desktop prompts you for confirmation before each tool call.
+
+.System tools
+
+[cols="2,4",options="header"]
+|===
+|Tool name
+|Description
+
+|`get_server_info`
+|Returns information about the {registry} server, including the version number.
+|===
+
+.Group tools
+
+[cols="2,4",options="header"]
+|===
+|Tool name
+|Description
+
+|`list_groups`
+|Returns a list of artifact groups from {registry}. The result always contains the default group named `default`.
+
+|`create_group`
+|Creates a group in {registry} with an optional description and labels.
+
+|`get_group_metadata`
+|Returns metadata for a specific group.
+
+|`update_group_metadata`
+|Updates the description and labels for a group.
+
+|`search_groups`
+|Searches for groups by group ID, description, or labels.
+|===
+
+.Artifact tools
+
+[cols="2,4",options="header"]
+|===
+|Tool name
+|Description
+
+|`list_artifacts`
+|Returns a list of artifacts within a group.
+
+|`get_artifact_metadata`
+|Returns metadata for a specific artifact within a group.
+
+|`update_artifact_metadata`
+|Updates the name, description, and labels for an artifact.
+
+|`create_artifact`
+|Creates an empty artifact in {registry} with optional name, description, type, and labels. Add content later by creating a version.
+
+|`search_artifacts`
+|Searches for artifacts by group ID, artifact ID, type, name, description, or labels.
+|===
+
+.Version tools
+
+[cols="2,4",options="header"]
+|===
+|Tool name
+|Description
+
+|`list_versions`
+|Returns a list of versions within an artifact.
+
+|`get_version_content`
+|Returns the content of a specific artifact version, identified by a version expression.
+
+|`get_version_metadata`
+|Returns metadata for a specific artifact version.
+
+|`create_version`
+|Creates an artifact version with content. Supports draft mode for mutable versions.
+
+|`update_version_state`
+|Updates the state of an artifact version to ENABLED, DEPRECATED, DISABLED, or DRAFT.
+
+|`update_version_metadata`
+|Updates the name, description, and labels for an artifact version.
+
+|`update_version_content`
+|Updates the content of an artifact version that is in the DRAFT state.
+
+|`search_versions`
+|Searches for versions by group ID, artifact ID, type, name, description, or labels.
+|===
+
+.Configuration tools
+
+[cols="2,4",options="header"]
+|===
+|Tool name
+|Description
+
+|`get_artifact_types`
+|Returns a list of artifact types supported by {registry}.
+
+|`list_configuration_properties`
+|Returns a list of all dynamic configuration properties that you can modify without restarting {registry}.
+
+|`get_configuration_property`
+|Returns information about a specific dynamic configuration property.
+
+|`update_configuration_property`
+|Updates a dynamic configuration property. In safe mode, you can update only the `apicurio.rest.mutability.artifact-version-content.enabled` property.
+|===
+
+.Prompt template tools
+
+[cols="2,4",options="header"]
+|===
+|Tool name
+|Description
+
+|`list_mcp_prompts`
+|Lists all `PROMPT_TEMPLATE` artifacts that are MCP-enabled in {registry}.
+
+|`get_mcp_prompt`
+|Retrieves an MCP-enabled prompt template from {registry} and renders it with arguments that you provide.
+
+|`render_prompt_template`
+|Renders any `PROMPT_TEMPLATE` artifact with variables that you provide, regardless of MCP enablement.
+|===
+
+.Rule tools
+
+[cols="2,4",options="header"]
+|===
+|Tool name
+|Description
+
+|`test_schema_rules`
+|Tests proposed content against the rules that apply to an artifact, without creating a version. If the content violates a rule, returns an explanation.
+|===
+
+.Agent and tool discovery tools
+
+[cols="2,4",options="header"]
+|===
+|Tool name
+|Description
+
+|`discover_agents`
+|Searches the A2A agent cards stored in {registry} by name, skill ID, or capability.
+
+|`get_agent_card`
+|Returns the full agent card JSON of an `AGENT_CARD` artifact.
+
+|`search_mcp_tools`
+|Searches the MCP tool definitions stored in {registry} by artifact name or artifact ID (partial match), or by input parameter name.
+
+|`get_mcp_tool`
+|Returns the full MCP tool definition JSON, including the input schema, of an `MCP_TOOL` artifact.
+|===
+
+.ARD search tools
+
+[cols="2,4",options="header"]
+|===
+|Tool name
+|Description
+
+|`ard_search`
+|Searches the ARD index of {registry} with a text query and optional `type`, `tags`, `capabilities`, and `publisher` filters. Returns the matching A2A agents and MCP tools.
+|===
+
+The agent and tool discovery tools and the `ard_search` tool call the well-known endpoints of the target {registry} instance, so a tool call fails when the matching feature is disabled there. The `discover_agents` and `get_agent_card` tools need A2A support (`apicurio.a2a.enabled`). The `search_mcp_tools` and `get_mcp_tool` tools need MCP tools support (`apicurio.mcp-tools.enabled`). The `ard_search` tool needs ARD support (`apicurio.ard.enabled`).
+
+You can also use the following MCP prompts in Claude Desktop by clicking the *+* icon and selecting *Add from {registry}*:
+
+* **create_new_artifact_version**: A guided workflow for creating artifact versions, including draft mode support and content iteration.
+* **render_registry_prompt**: Renders a prompt template from {registry} for interactive use.
+
+// ref-mcp-server-configuration-properties

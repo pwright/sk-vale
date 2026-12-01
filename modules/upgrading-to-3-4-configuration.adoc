@@ -1,0 +1,35 @@
+[id="upgrading-to-3-4-configuration_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= Configuration changes in {registry} 3.4
+
+[role="_abstract"]
+The following configuration properties are deprecated in {registry} 3.4 and will be removed in 4.0.
+If one of them is set, {registry} logs a warning at startup.
+Remove them from your configuration.
+
+[%header,cols="2,3"]
+|===
+|Property
+|Why
+
+|`apicurio.compat.json-schema.use-apitomy`
+|It has no effect. JSON Schema compatibility is always checked with the new checker.
+
+|`apicurio.usage.dead-threshold-days`
+|It has no effect. A schema version whose last fetch is older than `apicurio.usage.stale-threshold-days` is classified as `DEAD`.
+|===
+
+The label limits `apicurio.limits.config.max-artifact-labels` and `apicurio.limits.config.max-label-size.bytes` are now enforced.
+In earlier versions, they could be set but had no effect.
+Both are off by default.
+If your configuration sets them, requests that create artifacts or versions, or update their metadata, with more labels or larger labels than these limits allow, now fail with HTTP 409.
+For a label, the size is the number of UTF-8 bytes of its key and value together.
+
+`apicurio.limits.config.max-property-key-size.bytes` and `apicurio.limits.config.max-property-value-size.bytes`, which separately bound a label's key and value, now count UTF-8 bytes instead of characters.
+A non-ASCII key or value that fit under the character count can now exceed the byte limit and start failing with HTTP 409.
+
+`quarkus.http.enable-compression` now defaults to `false`.
+This setting never compressed REST responses, which {registry} compresses separately through `apicurio.rest.compression.enabled`; nothing that was compressed before 3.4 stops being compressed.
+
+
+// ref-upgrading-to-3-4-clients

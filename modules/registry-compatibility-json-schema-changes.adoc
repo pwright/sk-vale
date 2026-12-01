@@ -1,0 +1,10 @@
+[id="registry-compatibility-json-schema-changes_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= Changes to JSON Schema compatibility checking in {registry} 3.4
+
+[role="_abstract"]
+{registry} 3.4 checks JSON Schema compatibility with a different checker than earlier versions, and reports some changes differently.
+If you used JSON Schema compatibility rules before version 3.4, see the list of differences in xref:getting-started/assembly-upgrading-to-3-4.adoc#upgrading-to-3-4-json-schema-compatibility_{context}[Changes to JSON Schema compatibility checking in {registry} 3.4].
+
+
+// ref-registry-compatibility-protobuf

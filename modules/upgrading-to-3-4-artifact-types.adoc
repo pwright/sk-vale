@@ -1,0 +1,30 @@
+[id="upgrading-to-3-4-artifact-types_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= Changes for custom artifact types in {registry} 3.4
+
+[role="_abstract"]
+{registry} 3.4 can detect the type of an artifact from the extension of its content file, for example in GitOps storage.
+Custom artifact types configured in `artifact-types.json` can declare their own extensions with the new optional `fileExtensions` property.
+If two artifact types declare the same extension, {registry} does not start.
+
+If you build {registry} with your own Java implementation of the artifact type provider interfaces, from `schema-util/util-provider`, note the following changes:
+
+* `io.apicurio.registry.types.provider.ArtifactTypeUtilProviderFactory` has a new method, `Map<String, String> getFileExtensionToTypeMap()`.
+It is abstract, so an implementation of the interface must add it.
+Alternatively, extend `DefaultArtifactTypeUtilProviderImpl`, which implements it.
+
+* `DefaultArtifactTypeUtilProviderImpl` builds the map in `validateFileExtensions()`, which also rejects an extension that two providers declare.
+The constructor `DefaultArtifactTypeUtilProviderImpl(true)` calls it after it loads the standard providers.
+A subclass that loads its providers itself, or uses the constructor without arguments, must call `validateFileExtensions()` after loading them, or the map stays empty.
+
+* `io.apicurio.registry.types.provider.ArtifactTypeUtilProvider` has a new method, `Set<String> getFileExtensions()`.
+It has a default implementation that returns no extensions, so existing providers keep working.
+
+Custom artifact types that use webhooks, or Java classes named in `artifact-types.json`, are not affected.
+
+[role="_additional-resources"]
+.Additional resources
+* xref:getting-started/assembly-custom-artifact-types.adoc[]
+
+
+// ref-upgrading-to-3-4-experimental
