@@ -1,0 +1,83 @@
+[id="llm-artifact-types-prompt-template-schema-alignment_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= PROMPT_TEMPLATE schema alignment with Prompty
+
+[role="_abstract"]
+The PROMPT_TEMPLATE schema is aligned with the Microsoft Prompty specification for interoperability with the Azure AI ecosystem.
+
+.Prompty field mappings
+[%header,cols="2,2,3"]
+|===
+|Apicurio field
+|Prompty field
+|Notes
+
+|`templateId`
+|`name`
+|Primary identifier
+
+|`variables`
+|`inputs`
+|{registry} interprets `variables` only
+
+|`outputSchema`
+|`outputs`
+|{registry} interprets `outputSchema` only
+
+|`template`
+|Body content
+|{\{variable}} syntax
+
+|`model`
+|`model`
+|Model configuration
+
+|`authors`
+|`authors`
+|Contributors list
+
+|`tags`
+|`tags`
+|Categorization
+|===
+
+NOTE: {registry} stores the `templateFormat`, `model`, `authors`, and `tags` fields but does not interpret them. The same applies to the Prompty names `inputs` and `outputs`, so declare variables in `variables` and the output structure in `outputSchema`. The JSON Schema at `/.well-known/schemas/prompt-template/v1` declares none of these fields. Whatever the value of `templateFormat`, the render endpoint supports only `+{{variable}}+` placeholders and the conditional blocks described in xref:llm-artifact-types-prompt-rendering-service_{context}[].
+
+.PROMPT_TEMPLATE with Prompty-aligned fields
+[source,yaml]
+----
+templateId: sentiment-analysis
+name: Sentiment Analysis Prompt
+version: "1.0.0"
+description: Analyzes customer sentiment
+
+# Prompty-aligned fields
+authors:
+  - Apicurio Team
+tags:
+  - sentiment
+  - nlp
+
+templateFormat: mustache
+
+# Model configuration (Prompty-aligned)
+model:
+  api: chat
+  parameters:
+    temperature: 0.3
+    max_tokens: 500
+
+template: |
+  Analyze the sentiment of: {{customerMessage}}
+
+variables:
+  customerMessage:
+    type: string
+    required: true
+----
+
+[role="_additional-resources"]
+.Additional resources
+* link:https://prompty.ai/specification/page/[Microsoft Prompty Specification]
+
+// ref-llm-artifact-types-model-schema-alignment

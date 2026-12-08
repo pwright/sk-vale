@@ -1,0 +1,69 @@
+[id="gitops-validation-across-replicas_{context}_{context}"]
+:_mod-docs-content-type: CONCEPT
+= Validation tasks across replicas
+
+[role="_abstract"]
+Dry-run validation is asynchronous. The client sends a `POST` request to create a task and receives a task ID, then polls a `GET` endpoint until the task finishes. The pod that receives the `POST` writes a request file to its volume, its sidecar fetches the reference, and that same pod runs the validation.
+
+*Self-describing task IDs and cross-replica polling*
+
+The task ID encodes the validation request itself (the repository ID, reference, and type), signed with an HMAC key. Any replica that receives a `GET` for an unknown task ID can decode it, start the same validation on its own volume, and return its own result. No replica needs anything from another.
+
+For this to work across replicas, all replicas must share the same HMAC key via `apicurio.gitops.validate.hmac-key`. Without a shared key, each replica generates its own random key at startup, and a `GET` on another replica returns `404` instead of decoding the task ID. The key must be at least 32 bytes. Supply it from a {kubernetes} Secret:
+
+[source,yaml]
+----
+env:
+  - name: APICURIO_GITOPS_VALIDATE_HMAC_KEY
+    valueFrom:
+      secretKeyRef:
+        name: registry-gitops-hmac
+        key: hmac-key
+----
+
+With the {operator}, place the same `env` entry under `spec.app.env` in the ApicurioRegistry CR:
+
+[source,yaml]
+----
+apiVersion: registry.apicur.io/v1
+kind: ApicurioRegistry3
+metadata:
+  name: my-registry
+spec:
+  app:
+    env:
+      - name: APICURIO_GITOPS_VALIDATE_HMAC_KEY
+        valueFrom:
+          secretKeyRef:
+            name: registry-gitops-hmac
+            key: hmac-key
+----
+
+Operator-managed HMAC key distribution is tracked in link:https://github.com/Apicurio/apicurio-registry/issues/11189[#11189].
+
+*Grace period*
+
+When a replica receives a `GET` for an unknown task ID, it waits `apicurio.gitops.validate.grace-period.seconds` (5 seconds by default) before starting its own validation. This gives the creating replica time to finish first. Without sticky routing, or when repeated work is too frequent, increase the grace period. The cost is a later result if the creating replica is lost. Keep the grace period well below how long clients wait for a result, such as the CLI's `--timeout`.
+
+*Duplicate requests*
+
+If a replica receives a `POST` for a validation that it already has pending or submitted, it returns the existing task instead of creating a duplicate.
+
+This design has the following characteristics:
+
+Repeated work:: Without sticky routing, a client polling every few seconds can reach every replica, and each one runs the validation independently. Each replica limits how many validations it runs concurrently via the `max-tasks` setting (default 5). Use sticky routing (described below) to keep a client's polls on the same pod and avoid repeated work. If sticky routing is not feasible, increase the grace period (described above) to reduce repeated work.
+Listing:: The `GET /admin/gitops/validate` (list) endpoint returns tasks from the replica that receives the request only. A task created on one replica is not listed on another.
+Deleting:: `DELETE /admin/gitops/validate/\{taskId}` removes the task's in-memory entry on the receiving replica, but only if the task is `pending`, `completed`, or `failed`. If the task is still in flight (`submitted`, `fetching`, or `validating`), the `DELETE` returns `409 Conflict`. Wait for the task to finish or let it expire. Because the task ID is self-describing, a subsequent `GET` on any replica (including the one that deleted it) decodes the ID and starts the validation again. A task is fully gone only after it expires, controlled by `apicurio.gitops.validate.task.ttl.seconds` (3600 seconds by default).
+Commit SHA vs. branch:: CI should validate a full commit SHA (40 hexadecimal characters), not a branch name or abbreviated SHA. A branch can move while replicas are fetching it, and different replicas can end up validating different commits. An abbreviated SHA does not work because the sidecar's fetch fallback requires the full SHA. The Git server must also allow fetching a commit by its SHA directly; GitHub and GitLab allow this by default, but other servers might not.
++
+.Example validation request with a commit SHA
+[source,bash]
+----
+$ curl -X POST -H "Content-Type: application/json" \
+  -d '{"type": "pull", "repoId": "default", "ref": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0"}' \
+  http://localhost:8080/apis/registry/v3/admin/gitops/validate
+----
+
+TIP: Use sticky routing (described below) to keep a client's polls on the same pod. This avoids repeated work and makes listing and deleting tasks consistent.
+
+

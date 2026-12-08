@@ -1,0 +1,32 @@
+[id="exporting-data-in-gitops-format_{context}_{context}"]
+= Exporting data in GitOps format
+
+
+.Procedure
+
+. Export registry data using the `format=gitops-v1` query parameter:
++
+[source,bash]
+----
+curl -o registry-export.zip \
+  "http://MY-REGISTRY-HOST/apis/registry/v3/admin/export?format=gitops-v1"
+----
++
+To export only a specific group, add the `groupId` parameter:
++
+[source,bash]
+----
+curl -o registry-export.zip \
+  "http://MY-REGISTRY-HOST/apis/registry/v3/admin/export?format=gitops-v1&groupId=my-group"
+----
+
+. Verify the exported ZIP contents:
++
+[source,bash]
+----
+unzip -l registry-export.zip
+----
+
+NOTE: The GitOps export does not include branches, comments, or contract rules, as these are not yet part of the data model (see https://github.com/Apicurio/apicurio-registry/issues/9935[#9935]).
+If the export skips any contract rules, a `WARNINGS.txt` file is included in the ZIP.
+
