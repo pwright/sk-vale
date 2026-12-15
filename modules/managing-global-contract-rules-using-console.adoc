@@ -1,0 +1,55 @@
+[id="managing-global-contract-rules-using-console_{context}_{context}"]
+:_mod-docs-content-type: PROCEDURE
+= Managing global contract rules using the {registry} web console
+
+[role="_abstract"]
+You can use the {registry} web console to add and delete global contract rules. Global domain rules apply to all artifacts. An artifact-level or version-level rule overrides a global rule that has the same name.
+
+NOTE: Schema migration uses only version-level migration rules. {registry} stores a global migration rule but does not apply it.
+
+.Prerequisites
+
+* {registry} is installed and running in your environment.
+* You are logged in to the {registry} web console:
++
+`{registry-url}`
+* When role-based authorization is enabled, you have administrator access.
+* The web console is not in read-only mode.
+
+.Procedure
+
+. Click the *Contract rules* tab.
++
+The tab lists the global *Domain Rules* and *Migration Rules*.
+. To add a rule:
++
+.. Click *Add domain rule* or *Add migration rule*.
+.. Complete the following fields:
++
+** *Name*: A required name for the rule.
+** *Kind*: *Condition (validate)* or *Transform (modify)*.
+** *Type*: *CEL* or *JSONata*.
+** *Mode*: *Write*, *Read*, *Write + Read*, *Upgrade*, or *Downgrade*.
+** *Expression*: The required CEL or JSONata expression.
+** *On Failure*: *Error (reject)*, *DLQ (dead letter queue)*, or *None (log only)*.
+.. Click *Add rule*.
+. To delete a rule, click the trash icon in its row.
+. To delete every global contract rule, click *Delete all global contract rules*.
+
+.Verification
+* Verify that the *Domain Rules* or *Migration Rules* list displays the rule that you added.
+
+[role="_additional-resources"]
+.Additional resources
+ifndef::service-registry-downstream[]
+* xref:getting-started/assembly-data-contracts.adoc#data-contracts-global-rules_{context}[Global contract rules]
+endif::[]
+ifdef::service-registry-downstream[]
+* xref:data-contracts-global-rules_{context}[]
+endif::[]
+
+
+
+// Metadata created by nebel
+// ParentAssemblies: assemblies/getting-started/as_managing-registry-artifacts.adoc
+

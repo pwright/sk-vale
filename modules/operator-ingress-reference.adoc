@@ -1,0 +1,94 @@
+[id="operator-ingress-reference_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= Ingress configuration reference
+
+[role="_abstract"]
+The `ingress` section is available for both `spec.app` and `spec.ui` components.
+
+.IngressSpec
+[id="ingress-spec_{context}",cols="1,2,1,2",options="header"]
+|===
+|Field
+|Description
+|Type
+|Default
+
+|`enabled`
+|Whether the operator should manage an Ingress resource. Set to `false` to create your own Ingress
+|Boolean
+|`true`
+
+|`host`
+|Hostname for the Ingress. If empty, the operator will not create an Ingress resource
+|String
+|`""`
+
+|`ingressClassName`
+|IngressClass to use for the Ingress resource
+|String
+|None
+
+|`annotations`
+|Additional annotations for the Ingress resource
+|Map[String]String
+|`{}`
+
+|`tlsSecretName`
+|Name of a Secret of type `kubernetes.io/tls` to use for TLS on the operator-managed Ingress. The operator adds a `tls` section to the Ingress that references this Secret and the configured host.
+|String
+|None
+
+|`tlsTermination`
+|TLS termination type for the operator-managed Ingress. The operator sets the `route.openshift.io/termination` annotation on the Ingress to this value. Use `edge` to terminate TLS at the Ingress or Route, and do not configure application TLS (`spec.app.tls`). Use `passthrough` when you configure application TLS and {registry} handles HTTPS itself.
+|String (`edge`, `passthrough`, `reencrypt`)
+|None
+|===
+
+Example:
+[source,yaml]
+----
+spec:
+  app:
+    ingress:
+      host: registry-api.example.com
+      ingressClassName: nginx
+      annotations:
+        nginx.org/proxy-connect-timeout: "30s"
+  ui:
+    ingress:
+      host: registry-ui.example.com
+      ingressClassName: nginx
+      annotations:
+        nginx.org/proxy-connect-timeout: "30s"
+----
+
+Many configuration fields use `SecretKeyRef` to reference Kubernetes Secrets:
+
+.SecretKeyRef
+[id="secret-key-ref_{context}",cols="1,2,1,2",options="header"]
+|===
+|Field
+|Description
+|Type
+|Default
+
+|`name`
+|Name of the Secret
+|String
+|Required
+
+|`key`
+|Key within the Secret containing the target data
+|String
+|Field-specific default (e.g., `password`, `ca.p12`)
+|===
+
+Example:
+[source,yaml]
+----
+password:
+  name: db-credentials
+  key: db-password
+----
+
+// ref-operator-cr-status

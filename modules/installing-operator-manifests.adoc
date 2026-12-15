@@ -1,0 +1,69 @@
+[id="installing-operator-manifests_{context}_{context}"]
+:_mod-docs-content-type: PROCEDURE
+= Installing the {operator} with installation manifests
+
+[role="_abstract"]
+To install the {operator} on a Kubernetes cluster without Operator Lifecycle Manager (OLM), apply an installation manifest from the link:https://github.com/Apicurio/apicurio-registry/tree/main/operator/install[`operator/install` directory] of the {registry} repository.
+
+The directory holds the following manifests:
+
+* `apicurio-registry-operator-<version>.yaml` is the all-namespaces manifest. It installs the {operator} with cluster-wide role-based access control (RBAC) permissions. The {operator} watches `ApicurioRegistry3` resources in all namespaces.
+* `apicurio-registry-operator-namespaced-<version>.yaml` is the single-namespace manifest, which is available for version 3.3.2 and later. It installs the {operator} with namespace-scoped RBAC permissions. The {operator} watches only its own namespace. This manifest also creates a ClusterRole that lets the {operator} list `ApicurioRegistry3` resources and read the custom resource definition. The names of the ClusterRole and the ClusterRoleBinding end with the namespace, so you can apply the manifest in more than one namespace. All installations share the custom resource definition.
+
+Both manifests name the namespace `PLACEHOLDER_NAMESPACE` in the Deployment and in the subjects of the role bindings. The other namespaced resources, such as the ServiceAccount, set no namespace and take it from the `-n` option of `{kubernetes-client}`. When you apply a manifest, replace `PLACEHOLDER_NAMESPACE` with your namespace and pass the same namespace in the `-n` option.
+
+[IMPORTANT]
+====
+If you apply the single-namespace manifest in a namespace that already runs an all-namespaces installation, the ClusterRole and ClusterRoleBinding of the earlier installation remain. They keep granting cluster-wide permissions to the {operator} service account. Delete them after you apply the single-namespace manifest. Every all-namespaces installation on the cluster shares these two resources, so delete them only when no such installation remains:
+
+[source,bash,subs="+attributes"]
+----
+{kubernetes-client} delete clusterrolebinding apicurio-registry-operator-clusterrolebinding
+{kubernetes-client} delete clusterrole apicurio-registry-operator-clusterrole
+----
+====
+
+.Prerequisites
+
+* You have cluster administrator access to a Kubernetes cluster.
+* You have installed the `{kubernetes-client}` command-line tool.
+
+.Procedure
+
+. Create the namespace for the {operator}:
++
+[source,bash,subs="+attributes"]
+----
+{kubernetes-client} create namespace apicurio-system
+----
+
+. Download the installation manifest for your version from the `operator/install` directory.
+
+. Replace `PLACEHOLDER_NAMESPACE` with the namespace, and apply the manifest in that namespace. For the all-namespaces manifest:
++
+[source,bash,subs="+attributes"]
+----
+sed "s/PLACEHOLDER_NAMESPACE/apicurio-system/g" apicurio-registry-operator-<version>.yaml | {kubernetes-client} apply -n apicurio-system -f -
+----
++
+For the single-namespace manifest:
++
+[source,bash,subs="+attributes"]
+----
+sed "s/PLACEHOLDER_NAMESPACE/apicurio-system/g" apicurio-registry-operator-namespaced-<version>.yaml | {kubernetes-client} apply -n apicurio-system -f -
+----
+
+.Verification
+
+* Verify that the {operator} pod is running:
++
+[source,bash,subs="+attributes"]
+----
+{kubernetes-client} get pods -n apicurio-system
+----
+
+[role="_additional-resources"]
+.Additional resources
+
+* xref:getting-started/assembly-implementing-multitenancy.adoc#multitenancy-namespace-per-tenant_{context}[Deploying with namespace-per-tenant isolation]
+endif::[]

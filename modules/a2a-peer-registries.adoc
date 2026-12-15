@@ -1,0 +1,110 @@
+[id="a2a-peer-registries_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= Peer registries for federated agent search
+
+[role="_abstract"]
+As an administrator, you manage the peer registries through the `/apis/registry/v3/admin/peers` REST API. A registry that uses GitOps or KubernetesOps storage loads its peers from the `peers` list of the registry configuration instead.
+
+The peer management API requires `apicurio.federation.enabled=true`, and every operation returns HTTP 409 without it. xref:a2a-federated-agent-search_{context}[Federated agent search] describes how to enable federation and how {registry} searches the peers.
+
+.Peer fields
+[cols="1,1,4",options="header"]
+|===
+|Field |Required |Description
+
+|`peerId`
+|Yes
+|Unique ID of the peer. Lowercase letters, digits, `.`, `_`, and `-` only, at most 256 characters. The ID cannot be `.` or `..`, and the ID `local` is reserved.
+
+|`url`
+|Yes
+|Base URL of the peer registry, for example `\https://registry.eu.example.com`. To search the peer, {registry} adds `/.well-known/agents` to this URL.
+
+|`name`
+|No
+|Display name of the peer, at most 512 characters.
+
+|`description`
+|No
+|Description of the peer, at most 1024 characters.
+
+|`enabled`
+|On update
+|Whether federated agent search queries the peer. When you create a peer without this field, the peer is enabled.
+
+|`credentialSecretRef`
+|No
+|Name that refers to a credential for the peer. Uppercase and lowercase letters, digits, `.`, `_`, and `-` only, at most 253 characters. The name cannot be a single period or begin with two periods. {registry} stores this name and returns it in API responses, but does not use it when it calls the peer. Do not enter a credential value.
+|===
+
+{registry} checks the `url` when you create or update a peer, and when it loads a peer from GitOps or KubernetesOps data. When a URL fails the check, the peer management API returns HTTP 400, and a load from GitOps or KubernetesOps data fails. The URL must meet the following conditions:
+
+* The URL is an absolute `https` URL with a host. {registry} accepts plain `http` only when `apicurio.federation.peer.insecure-http.enabled` is `true`.
+* The URL has no user information, query, or fragment. A port, if present, is in the range 1 to 65535. The URL is at most 1024 characters long.
+* The host is not a link-local, unspecified, multicast, reserved, or cloud metadata address. {registry} accepts a loopback address or a `localhost` name only when `apicurio.federation.peer.loopback.enabled` is `true`.
+
+Before each call to a peer, {registry} checks the scheme and the host again. When the host is a name, the address conditions apply to every address that the name resolves to.
+
+.Peer URL configuration properties
+[cols="2,1,3",options="header"]
+|===
+|Property |Default |Description
+
+|`apicurio.federation.peer.insecure-http.enabled`
+|Value of `apicurio.outbound.insecure-http.enabled`, `false` by default
+|Allow peer URLs that use plain `http` instead of `https`
+
+|`apicurio.federation.peer.loopback.enabled`
+|Value of `apicurio.outbound.loopback.enabled`, `false` by default
+|Allow peer URLs that point at a loopback address or a `localhost` name, for development and tests
+|===
+
+Both properties apply to every peer, including the peers that {registry} loads from GitOps or KubernetesOps data. The `apicurio.outbound.*` properties are also the defaults for imports from MCP servers.
+
+.Peer management operations
+[cols="3,1,4",options="header"]
+|===
+|Endpoint |Method |Description
+
+|`/apis/registry/v3/admin/peers`
+|GET
+|List the peers, including disabled peers, ordered by `peerId`. The `limit` and `offset` query parameters page the result, and default to 20 and 0. The response contains the `peers` of the page and the total `count`.
+
+|`/apis/registry/v3/admin/peers`
+|POST
+|Create a peer. The request body is the peer definition. Returns HTTP 409 when a peer with the same `peerId` exists.
+
+|`/apis/registry/v3/admin/peers/\{peerId}`
+|GET
+|Get the definition of a peer.
+
+|`/apis/registry/v3/admin/peers/\{peerId}`
+|PUT
+|Replace the definition of a peer. The request body must contain `url` and `enabled`. {registry} clears the optional fields that you omit.
+
+|`/apis/registry/v3/admin/peers/\{peerId}`
+|DELETE
+|Delete a peer.
+|===
+
+The peer operations require admin-level authorization. An operation on a single peer returns HTTP 404 when the peer does not exist. The create, update, and delete operations return HTTP 409 when the storage is read-only. The create and update operations also return HTTP 409 when the peer is enabled and the number of other enabled peers has reached `apicurio.federation.search.max-peers`.
+
+.Example: creating a peer
+[source,bash]
+----
+curl -X POST "http://localhost:8080/apis/registry/v3/admin/peers" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "peerId": "eu-registry",
+    "url": "https://registry.eu.example.com",
+    "name": "EU registry",
+    "description": "Registry serving the EU region.",
+    "enabled": true
+  }'
+----
+
+ifndef::service-registry-downstream[]
+For the format of the `peers` list in GitOps and KubernetesOps data, see xref:getting-started/assembly-configuring-gitops-storage.adoc#gitops-repository-data-format_{context}[GitOps repository data format] and xref:getting-started/assembly-configuring-kubernetesops-storage.adoc#kubernetesops-field-reference_{context}[KubernetesOps field reference].
+endif::[]
+
+// ref-a2a-agent-card-artifact-type

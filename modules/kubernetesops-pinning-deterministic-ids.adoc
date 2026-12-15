@@ -1,0 +1,8 @@
+[id="kubernetesops-pinning-deterministic-ids_{context}_{context}"]
+:_mod-docs-content-type: CONCEPT
+= Pinning deterministic content and global IDs
+
+[role="_abstract"]
+KubernetesOps storage shares the same deterministic ID generation as GitOps storage: when a `content-v1` entry omits `contentId`, or an `artifact-v1` version omits `globalId`, the registry generates one deterministically, and serializers embed it into every message they produce. See xref:getting-started/assembly-configuring-gitops-storage.adoc#gitops-pinning-deterministic-ids_{context}[Pinning deterministic content and global IDs] for why this matters and the step-by-step procedure to pin IDs explicitly in your ConfigMaps before a minor-version upgrade.
+
+

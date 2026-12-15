@@ -1,0 +1,23 @@
+[id="exporting_gitops_format_{context}_{context}"]
+:_mod-docs-content-type: PROCEDURE
+= Exporting {registry} data in GitOps format
+
+[role="_abstract"]
+You can export {registry} data in a format that is directly loadable by a GitOps-configured registry instance.
+This enables a migration path from a SQL-backed registry to GitOps storage: export the data, commit it to a Git repository, and point a new registry instance at the repository.
+
+IMPORTANT: The GitOps export format cannot be imported back through the `/admin/import` endpoint -- that endpoint only reads the default export format.
+For backups that can be restored with `/admin/import`, use the default export format (omit the `format` parameter).
+See https://github.com/Apicurio/apicurio-registry/issues/11184[#11184] for planned import support.
+
+NOTE: The `gitops-v0` export format is *deprecated* since 3.4.0 and will be removed in a future release. Use `gitops-v1` instead. If you have existing scripts using `format=gitops-v0`, update them to use `format=gitops-v1`.
+
+== Prerequisites
+
+* You have a running {registry} instance with data you want to export.
+* You have administrator access to the registry (the export endpoint requires admin privileges).
+* You have a Git repository prepared for the GitOps-configured registry.
+
+include::../modules/gitops-export-format-overview.adoc[leveloffset=+1]
+include::../modules/exporting-data-in-gitops-format.adoc[leveloffset=+1]
+include::../modules/migrating-sql-to-gitops.adoc[leveloffset=+1]

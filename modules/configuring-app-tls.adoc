@@ -1,0 +1,45 @@
+[id="configuring-app-tls_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= Application TLS configuration
+
+[role="_abstract"]
+To configure TLS certificates for the {registry} application, provide keystore references in the `ApicurioRegistry3` custom resource.
+
+[source,yaml]
+----
+spec:
+  app:
+    tls:
+      keystoreSecretRef:
+        name: registry-tls
+        key: keystore.p12
+      keystorePasswordSecretRef:
+        name: registry-tls
+        key: keystore.password
+----
+
+The `insecureRequests` field controls the plain HTTP port. With `enabled`, {registry} also accepts HTTP requests. With `redirect`, {registry} redirects HTTP requests to HTTPS. With `disabled`, {registry} does not open the HTTP port. The {operator} exposes the HTTP port on the application Service only when the value is `enabled`. To serve HTTPS only:
+
+[source,yaml]
+----
+spec:
+  app:
+    tls:
+      insecureRequests: disabled
+      keystoreSecretRef:
+        name: registry-tls
+        key: keystore.p12
+      keystorePasswordSecretRef:
+        name: registry-tls
+        key: keystore.password
+----
+
+To provide a truststore, set the `truststoreSecretRef` and `truststorePasswordSecretRef` fields. If you omit the `key` of a reference, the {operator} uses `user.p12` and `user.password` for the keystore, and `ca.p12` and `ca.password` for the truststore.
+
+[role="_additional-resources"]
+.Additional resources
+
+* xref:getting-started/assembly-operator-config-reference.adoc[]
+ifndef::service-registry-downstream[]
+* {registry-overview}
+endif::[]

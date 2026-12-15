@@ -1,0 +1,23 @@
+[id="gitops-convergence-window_{context}_{context}"]
+:_mod-docs-content-type: CONCEPT
+= Convergence window
+
+[role="_abstract"]
+In pull mode, each sidecar fetches updates from the remote independently. After a new commit is pushed to the remote, each sidecar picks it up on its next pull cycle. Until all sidecars have fetched the new commit and their registries have loaded it, different replicas can serve data from different commits.
+
+This period is the *convergence window*. With the default pull interval of 30 seconds and the default poll and debounce settings, convergence typically takes around 60 seconds under healthy, lightly loaded conditions: the sidecar that pulls last is at most one pull interval behind, and the registry needs an additional poll-plus-debounce cycle to load the new data. Under load or with slow Git fetches, convergence can take longer.
+
+*Detecting the convergence window*
+
+Use the GitOps status endpoint to check which commit each repository is serving:
+
+[source,bash]
+----
+$ curl http://localhost:8080/apis/registry/v3/admin/gitops/status
+----
+
+The `sources` field in the response maps each repository identifier to the abbreviated commit that the replica has loaded. When you query different replicas (for example, by targeting individual pod IPs), the commit values can differ during the convergence window.
+
+To verify that all replicas have loaded a specific commit, compare the `sources` values against the expected target commit. Equal values alone do not confirm convergence: all replicas initially report the previous commit, and a failed load retains the old commit in the status. Also check the `syncState` field for errors. Only when every replica reports the expected commit with no errors has the convergence window closed.
+
+

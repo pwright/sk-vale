@@ -1,0 +1,30 @@
+[id="versioning-scheme_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= Version numbering scheme
+
+[role="_abstract"]
+{registry} follows https://semver.org/[Semantic Versioning] and releases a new minor version every quarter. Some minor versions are long-term support (LTS) versions.
+
+[cols="1,2,2", options="header"]
+|===
+| Release type
+| Contents
+| Cadence
+
+| *Minor* (for example, 3.4.0 to 3.5.0)
+| New features, enhancements, and bug fixes
+| One per quarter
+
+| *LTS minor* (for example, 3.3 and 3.7)
+| A minor release that is supported for longer, see xref:support-window_{context}[]
+| About one per year
+
+| *Patch* (for example, 3.3.4 to 3.3.5)
+| Security fixes (CVEs) and bug fixes
+| As needed
+|===
+
+Patch releases do not add features or change documented behavior, except to fix a bug.
+New features, enhancements, and dependency upgrades that are not needed for a fix are released only in minor versions.
+
+

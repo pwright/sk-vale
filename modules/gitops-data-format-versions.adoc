@@ -1,0 +1,57 @@
+[id="gitops-data-format-versions_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= GitOps data format versions
+
+[role="_abstract"]
+The data format of GitOps and KubernetesOps metadata files is versioned. The version is the suffix of the `$type` value, for example `v1` in `artifact-v1`, and it applies to the whole file.
+
+.Data format versions
+[cols="1,1,3", options="header"]
+|===
+| Version
+| Status in {registry} 3.4
+| Behavior
+
+| `v1`
+| Current
+| Read. The export to GitOps format writes this version.
+
+| `v0`
+| Deprecated
+| Read. A load that contains `v0` files logs one warning with the number of files and an example path. `v1` has the same fields as `v0`, so only the `$type` values differ.
+|===
+
+The registry reads at most two versions: the current one and at most one deprecated one. A deprecated version stays readable for at least two minor releases after the release that deprecated it, or until the next major release. A newer version of the data format is introduced only together with the removal of the oldest one.
+
+A file with a version that the registry doesn't read fails the load, and the registry keeps serving the last successfully loaded data:
+
+* A removed version: the error names the version and the version to convert to.
+* A newer version, written for a later {registry} release: the error says that the file requires a newer registry.
+
+A metadata file that fails to parse (invalid YAML or JSON, or an unusable `$type` field) fails the load the same way, naming the file. This applies to every registry instance that polls the repository, including one whose `registryIds` excludes the broken file: the load can't tell which registries the file was meant for until it parses.
+
+Within a version, the format changes only by adding optional fields. The registry rejects fields that it doesn't know, so use a new field only when every registry that reads the repository supports it.
+
+*Converting a repository to the current version*
+
+A repository can contain files of both readable versions, so you can convert it in one commit or file by file. To convert from `v0` to `v1`, change the `$type` values, for example:
+
+[source,bash]
+----
+grep -rlZE '^\$type: (registry|group|artifact|content)-v0' --include='*.registry.yaml' . \
+  | xargs -0 sed -i -E 's/^\$type: (registry|group|artifact|content)-v0$/$type: \1-v1/'
+----
+
+Adjust the file pattern if you changed `apicurio.polling-storage.file-suffixes`, or if your metadata
+files use the `.yml` extension. For `.json` files, match `"\$type": "(registry|group|artifact|content)-v0"`
+instead, since JSON quotes the field and its value.
+
+This uses GNU `sed`. On macOS or another BSD `sed`, pass an empty string to `-i` (`sed -i '' -E ...`).
+
+Before you convert, check which registry instances read the repository:
+
+* Convert only after every registry instance that reads the repository runs {registry} 3.4 or later. {registry} 3.3 and earlier skip `v1` files, so the converted artifacts disappear from those instances.
+* If you convert file by file, convert the registry configuration file first. With the default `apicurio.polling-storage.require-registry-config=true`, a registry that can't read it rejects the whole load and keeps serving its last data, instead of serving data without the converted files. With that property set to `false`, the registry instead logs a warning and loads without the registry file.
+* To roll back to a {registry} release that doesn't read `v1`, revert the conversion commit.
+
+

@@ -1,0 +1,21 @@
+[id="upgrading-to-3-4-experimental_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= Changes to experimental features in {registry} 3.4
+
+[role="_abstract"]
+Experimental features can change between minor versions.
+The following change affects deployments that enabled one in an earlier version.
+
+ARD agents endpoint::
+With `apicurio.ard.enabled=true`, `GET /.well-known/ard/agents` returns a paginated response with `items`, `total`, and `pageToken`, as the ARD Registry API expects.
+In 3.3, it returned the AI Catalog format, with the next page in `nextPageToken`.
+
+Setting an experimental feature through the dynamic configuration API::
+`+PUT /admin/config/properties/{propertyName}+` now returns HTTP 409, and leaves the stored value unchanged, when it would set an experimental feature's dynamic property to `true` while `apicurio.features.experimental.enabled` is `false`.
+Before 3.4, the request succeeded, and `+GET /system/uiConfig+` reported the stored value even with the gate off, so the UI showed the feature as enabled.
+From 3.4, a value stored this way before the upgrade is also ignored while the gate is off: a deployment that turned a feature on through this API, without setting the gate, stops showing it after the upgrade.
+Set `apicurio.features.experimental.enabled=true` to keep it enabled.
+Today the only property this affects is `apicurio.ui.features.agents.enabled`, which controls whether the UI shows the Agents tab.
+
+
+// ref-upgrading-to-3-4-gitops

@@ -1,0 +1,8 @@
+[id="gitops-multi-replica-deployments_{context}_{context}"]
+:_mod-docs-content-type: ASSEMBLY
+= Multi-replica deployments
+
+[role="_abstract"]
+This section describes how GitOps storage behaves in a multi-replica deployment: the per-replica volume model, synchronization modes, the convergence window, validation tasks across replicas, and sticky routing configuration.
+
+

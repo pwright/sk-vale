@@ -1,0 +1,81 @@
+[id="verifying-http-compression_{context}_{context}"]
+:_mod-docs-content-type: PROCEDURE
+= Verifying HTTP compression with curl
+
+[role="_abstract"]
+You can confirm that {registry} compresses responses and decompresses request bodies by inspecting the HTTP headers that `curl` sends and receives. Run these checks after you deploy {registry} behind a new proxy or ingress controller, or when a client reports garbled or oversized responses.
+
+.Prerequisites
+* The {registry} version is 3.3.2 or later, and the instance is reachable, for example at `\http://localhost:8080`.
+* The `curl` and `gzip` commands are installed.
+* You have write access to a group in {registry} to test request decompression.
+
+.Procedure
+. Request a JSON resource with the `Accept-Encoding: gzip` header and print only the response headers:
++
+[source,bash]
+----
+$ curl -sS -o /dev/null -D - -H "Accept-Encoding: gzip" \
+  http://localhost:8080/apis/registry/v3/system/info
+----
++
+A compressed response includes the following headers:
++
+[source,http]
+----
+Content-Encoding: gzip
+Vary: Accept-Encoding
+----
+. Repeat the request without the `Accept-Encoding` header and confirm that the response has no `Content-Encoding` header:
++
+[source,bash]
+----
+$ curl -sS -o /dev/null -D - http://localhost:8080/apis/registry/v3/system/info
+----
+. To read a compressed response body on the command line, add the `--compressed` option, which sends `Accept-Encoding` and decodes the body:
++
+[source,bash]
+----
+$ curl -sS --compressed http://localhost:8080/apis/registry/v3/system/info
+----
+. Create a gzip-compressed request body that creates an artifact:
++
+[source,bash]
+----
+$ cat > create-artifact.json <<'EOF'
+{
+  "artifactId": "compression-test",
+  "artifactType": "JSON",
+  "firstVersion": {
+    "content": {
+      "content": "{\"type\": \"object\"}",
+      "contentType": "application/json"
+    }
+  }
+}
+EOF
+$ gzip create-artifact.json
+----
+. Send the compressed body with the `Content-Encoding: gzip` header:
++
+[source,bash]
+----
+$ curl -sS -X POST -H "Content-Type: application/json" \
+  -H "Content-Encoding: gzip" \
+  --data-binary @create-artifact.json.gz \
+  http://localhost:8080/apis/registry/v3/groups/default/artifacts
+----
++
+{registry} decompresses the body and returns an HTTP `200` response that describes the new artifact.
+
+.Verification
+* The first request returns `Content-Encoding: gzip` and `Vary: Accept-Encoding`, and the second request returns neither header.
+* The `POST` request returns a JSON response whose `artifact.artifactId` value is `compression-test`.
+
+[role="_additional-resources"]
+.Additional resources
+* xref:registry-http-compression-troubleshooting_{context}[]
+* xref:disabling-http-response-compression_{context}[]
+
+
+// ref-registry-http-compression-troubleshooting

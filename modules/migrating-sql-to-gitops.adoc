@@ -1,0 +1,44 @@
+[id="migrating-sql-to-gitops_{context}_{context}"]
+= Migrating from SQL to GitOps storage
+
+
+.Procedure
+
+. Export the data from the SQL-backed registry:
++
+[source,bash]
+----
+curl -o registry-export.zip \
+  "http://SQL-REGISTRY-HOST/apis/registry/v3/admin/export?format=gitops-v1"
+----
+
+. Extract the ZIP into the Git repository that the GitOps registry will use:
++
+[source,bash]
+----
+cd /path/to/gitops-repo
+unzip registry-export.zip
+----
+
+. Commit and push the data:
++
+[source,bash]
+----
+git add .
+git commit -m "Import registry data from SQL-backed instance"
+git push
+----
+
+. Start a GitOps-configured {registry} instance pointing at the repository.
+See xref:getting-started/assembly-configuring-gitops-storage.adoc[Configuring {registry} with GitOps storage] for configuration details.
+
+. Verify that the GitOps registry loaded the data by querying for groups and artifacts:
++
+[source,bash]
+----
+curl "http://GITOPS-REGISTRY-HOST/apis/registry/v3/groups"
+----
+
+[role="_additional-resources"]
+.Additional resources
+* xref:getting-started/assembly-configuring-gitops-storage.adoc[Configuring {registry} with GitOps storage]
