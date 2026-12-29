@@ -1,0 +1,94 @@
+[id="a2a-agent-card-artifact-type_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= Agent Card artifact type
+
+[role="_abstract"]
+{registry} stores Agent Cards as artifacts with type `AGENT_CARD`. You can create Agent Cards by using the REST API and you can validate them against the A2A specification JSON schema.
+
+.Agent Card creation example
+[source,bash]
+----
+curl -X POST "http://localhost:8080/apis/registry/v3/groups/ai-agents/artifacts" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "artifactId": "my-agent",
+    "artifactType": "AGENT_CARD",
+    "firstVersion": {
+      "version": "1.0.0",
+      "content": {
+        "contentType": "application/json",
+        "content": "{\"name\": \"My Agent\", \"description\": \"Executes tasks on request\", \"version\": \"1.0.0\", \"supportedInterfaces\": [{\"url\": \"https://my-agent.example.com\", \"protocolBinding\": \"http+json\", \"protocolVersion\": \"1.0\"}], \"capabilities\": {\"streaming\": false, \"pushNotifications\": false}, \"skills\": [{\"id\": \"task\", \"name\": \"Task Execution\", \"description\": \"Runs a task and returns the result\", \"tags\": [\"task\"]}], \"defaultInputModes\": [\"text/plain\"], \"defaultOutputModes\": [\"text/plain\"]}"
+      }
+    }
+  }'
+----
+
+{registry} expects Agent Cards in the A2A protocol v1.0 format. A v1.0 Agent Card declares its endpoints in `supportedInterfaces` and its authentication in `securitySchemes`, not in a top-level `url` or `authentication` field. At the `FULL` level, the `VALIDITY` rule checks the required fields and the field types, as described in xref:a2a-validation-rules_{context}[Agent Card validation rules].
+
+.Agent Card fields
+[cols="2,1,4",options="header"]
+|===
+|Field |Required |Description
+
+|`name`
+|Yes
+|Name of the agent. A non-empty string.
+
+|`description`
+|Yes
+|Description of what the agent does. A non-empty string.
+
+|`version`
+|Yes
+|Version of the agent, as a string.
+
+|`protocolVersion`
+|No
+|A2A protocol version that the agent supports, for example `1.0`.
+
+|`supportedInterfaces`
+|Yes
+|Array with at least one interface. Each interface has an `http` or `https` `url`, a `protocolBinding` such as `http+json`, and a `protocolVersion`. An interface can also have a `tenant`.
+
+|`provider`
+|No
+|Organization that provides the agent. When present, the object must contain `organization` and an `http` or `https` `url`.
+
+|`capabilities`
+|Yes
+|Object with the optional boolean fields `streaming`, `pushNotifications`, and `extendedAgentCard`, and an optional `extensions` array.
+
+|`skills`
+|Yes
+|Array with at least one skill. Each skill has an `id`, a `name`, a `description`, and a `tags` array with at least one tag. The optional skill fields are `examples`, `inputModes`, `outputModes`, and `securityRequirements`.
+
+|`defaultInputModes`
+|Yes
+|Array of the input modes that the agent supports, for example `text/plain` or `application/json`.
+
+|`defaultOutputModes`
+|Yes
+|Array of the output modes that the agent supports.
+
+|`securitySchemes`
+|No
+|Object that maps each scheme name to a security scheme definition.
+
+|`securityRequirements`
+|No
+|Array of objects that map security scheme names to the required scopes.
+
+|`iconUrl`
+|No
+|URL of an icon for the agent.
+
+|`documentationUrl`
+|No
+|URL of the agent documentation.
+
+|`signatures`
+|No
+|Array of JSON Web Signature (JWS) signatures of the Agent Card. Each signature has a `protected` string and a `signature` string, and can have a `header` object.
+|===
+
+// ref-a2a-openapi-agent-card

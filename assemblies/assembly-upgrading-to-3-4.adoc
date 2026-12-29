@@ -1,0 +1,24 @@
+[id="upgrading-to-3-4_{context}_{context}"]
+:_mod-docs-content-type: ASSEMBLY
+= Upgrading to {registry} 3.4
+
+[role="_abstract"]
+{registry} 3.4 upgrades in place from 3.3.x and earlier 3.x versions. Most deployments need no changes, but some changes in this version can affect your data, configuration, clients, or extensions.
+Review this page before you upgrade, together with the release notes.
+
+For the general upgrade procedure, backups, and rollbacks, see the versioning and support policy in Additional resources.
+
+[role="_additional-resources"]
+.Additional resources
+* xref:getting-started/assembly-versioning-support-policy.adoc[]
+
+
+// con-upgrading-to-3-4-database
+include::../modules/upgrading-to-3-4-database.adoc[leveloffset=+1]
+include::../modules/upgrading-to-3-4-json-schema-compatibility.adoc[leveloffset=+1]
+include::../modules/upgrading-to-3-4-json-schema-validity.adoc[leveloffset=+1]
+include::../modules/upgrading-to-3-4-configuration.adoc[leveloffset=+1]
+include::../modules/upgrading-to-3-4-clients.adoc[leveloffset=+1]
+include::../modules/upgrading-to-3-4-artifact-types.adoc[leveloffset=+1]
+include::../modules/upgrading-to-3-4-experimental.adoc[leveloffset=+1]
+include::../modules/upgrading-to-3-4-gitops.adoc[leveloffset=+1]

@@ -1,0 +1,17 @@
+[id="gitops-volume-strategy_{context}_{context}"]
+:_mod-docs-content-type: CONCEPT
+= Volume strategy
+
+[role="_abstract"]
+GitOps storage uses an `emptyDir` volume per pod. This is the default and the only volume type that the {operator} configures.
+
+`emptyDir`:: Each pod gets its own volume that is created empty on startup and deleted with the pod. Nothing outside the pod can see it. The {operator} configures this automatically.
+
+A `PersistentVolumeClaim` (PVC) with `ReadWriteOnce` access mode is not suitable for multi-replica Deployments:
+
+* *Pods on different nodes:* A `ReadWriteOnce` PVC can only be mounted by pods on a single node. When {kubernetes} schedules a replica onto a different node, the pod remains in `ContainerCreating` with a `Multi-Attach` error because the volume is already attached to another node.
+* *Pods on the same node:* {kubernetes} can mount the volume into multiple pods on the same node, but the sidecars all write to the same directory. This causes conflicts and is not supported.
+
+A PVC must never be shared by more than one pod. A PVC per pod would require a StatefulSet with `volumeClaimTemplates`, but the {operator} uses a Deployment. A shared volume accessible to all replicas is planned (link:https://github.com/Apicurio/apicurio-registry/issues/10610[#10610]).
+
+

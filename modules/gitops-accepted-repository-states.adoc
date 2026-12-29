@@ -1,0 +1,62 @@
+[id="gitops-accepted-repository-states_{context}_{context}"]
+:_mod-docs-content-type: CONCEPT
+= Accepted repository states and validation rules
+
+[role="_abstract"]
+The GitOps loader enforces strict validation rules before committing changes to the registry. Understanding these rules ensures that repository states are accepted without causing synchronization errors.
+
+
+**Core acceptance rule**
+
+
+The fundamental principle governing the GitOps loader is:
+
+[NOTE]
+====
+The loader accepts a repository state if a user could produce the same registry state deliberately through the REST API. It rejects anything that the REST API would not allow a user to produce.
+====
+
+When a repository state fails validation:
+
+* The entire load operation is aborted.
+* No changes are made to the live registry state (the atomic blue-green database swap does not occur).
+* The registry continues serving the last known-good state.
+* The error details are reported through the `/admin/gitops/status` endpoint (and reflected in the `syncState: ERROR`).
+
+
+**Specific acceptance and rejection rules**
+
+
+Implicit default group::
+The `default` group is built-in and implicit:
+* Artifacts that omit `groupId` or specify `groupId: default` automatically belong to the default group without requiring any group metadata file.
+* You cannot define a `group-v1` (or `group-v0`) file for `groupId: default`. Any group file configuring the default group is rejected because the REST API does not allow creating or configuring the default group.
+* To configure rules that apply to artifacts in the default group, define them as `globalRules` in the registry configuration file (`registry-v1`).
+
+Artifacts without versions::
+Artifacts can be declared without versions (metadata-only artifacts):
+* If `versions` is omitted or empty, the artifact *must* specify `artifactType` explicitly (for example, `artifactType: OPENAPI`).
+* Metadata-only artifacts without `artifactType` are rejected because content-based type inference is impossible without versions.
+
+Empty content files::
+Empty (zero-byte) content files are not allowed for any artifact version:
+* A schema file referenced by a version cannot be empty. If a version references a zero-byte file, the load fails with an error.
+
+Dangling references and integrity rules::
+Reference resolution depends on whether an integrity rule is active:
+* When an `INTEGRITY` rule is configured (at the global level, the group level, or at the artifact level) with `FULL` integrity, the rule requires references to resolve to valid target artifacts and versions.
+* If no `INTEGRITY` rule applies (or if configured with levels that permit dangling references, such as `NO_DUPLICATES`), references to non-existent artifacts are permitted (matching REST API semantics).
+
+Custom branches::
+The `v1` (and `v0`) repository data format does not support custom branch declarations:
+* The loader automatically maintains the system-defined `latest` branch for each artifact, pointing to the highest non-draft version.
+
+Duplicate artifact coordinates::
+When multiple repositories are configured for a single registry instance, each artifact (`groupId:artifactId`) must be defined in exactly one repository. Defining the same artifact coordinates across multiple repositories causes the load to fail. Within a single repository, each artifact must be defined in a single metadata file.
+
+Rule validation and `validatedUpTo`::
+When rules (`VALIDITY`, `COMPATIBILITY`, `INTEGRITY`) are configured, the loader evaluates them before switching to the new data:
+* Rules are applied to versions at write time, not retroactively across historical versions. By default, the loader validates only the latest version of an artifact against its predecessors.
+* You can set `validatedUpTo` to a version identifier on an artifact to indicate that versions up to and including that version have already passed rule validation. The loader then validates only subsequent versions. If `validatedUpTo` does not match any declared version, all versions are validated.
+
+

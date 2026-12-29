@@ -1,0 +1,16 @@
+[id="upgrading-to-3-4-json-schema-validity_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= Changes to JSON Schema validity checking in {registry} 3.4
+
+[role="_abstract"]
+At the `FULL` level, the `VALIDITY` rule now validates JSON Schema content with one validator for every draft (4, 6, 7, 2019-09, and 2020-12).
+The rule applies only to content that you add after the upgrade. {registry} does not validate stored artifacts again.
+
+* Valid schemas in draft 2019-09 now pass. Before 3.4, every 2019-09 schema was rejected.
+* Violations are worded differently, and their `context` is a JSON Pointer to the keyword, for example `boolean found, number expected` at `/items/properties/price/exclusiveMinimum` instead of `expected type: Number, found: Boolean` at `#/items/properties/price/exclusiveMinimum`.
+* Several problems can be reported at once, at most one for each location.
+* Some content that the specification does not allow, and that was accepted before, is now rejected.
+* A `$schema` of `\http://json-schema.org/schema`, the alias without a version, is read as draft 7 instead of draft 4, as the compatibility check reads it.
+
+
+// ref-upgrading-to-3-4-configuration

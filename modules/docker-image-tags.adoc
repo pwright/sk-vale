@@ -1,0 +1,28 @@
+[id="docker-image-tags_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= Docker image tags
+
+[role="_abstract"]
+{registry} container images use several tag conventions that determine how frequently your deployment receives updates.
+
+[cols="1,3", options="header"]
+|===
+| Tag
+| Description
+
+| `{registry-release}`
+| Pinned to an exact release. Never changes.
+
+| `{registry-version}`
+| Floating tag that always points to the latest patch in the {registry-version}.x series (for example, {registry-version}.0, then {registry-version}.1, then {registry-version}.2).
+
+| `latest` / `latest-release`
+| Always points to the most recent stable release across all minor versions.
+
+| `latest-snapshot`
+| Most recent build from the `main` branch. Unstable and not recommended for production.
+|===
+
+Use the minor-series floating tag (for example, `{registry-version}`) to automatically receive patch releases without upgrading to a new minor version. For the longest support, use the tag of the current LTS version, `3.3`.
+
+

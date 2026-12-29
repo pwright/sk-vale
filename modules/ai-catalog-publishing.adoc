@@ -1,0 +1,151 @@
+[id="ai-catalog-publishing_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= AI Catalog document endpoints
+
+[role="_abstract"]
+When `apicurio.ai-catalog.enabled=true`, {registry} serves an AI Catalog document at two equivalent paths.
+
+`GET /.well-known/ai-catalog.json`::
+Returns the AI Catalog document.
+This earlier path remains available for clients that support only AI Catalog.
+
+`GET /.well-known/ard.json`::
+Returns the same AI Catalog document.
+An ARD crawler retrieves the document from this path as required by the ARD specification.
+A client conforms to the specification even if it retrieves only `ard.json`.
+If you can serve only one path, use this path.
+
+.Example response
+[source,json]
+----
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Apicurio Registry",
+    "identifier": "registry.example.com:8080"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:registry.example.com:8080:system:registry",
+      "displayName": "Apicurio Registry",
+      "type": "application/ai-registry+json",
+      "url": "http://registry.example.com:8080/.well-known/ard/search",
+      "description": "ARD search API for this registry."
+    },
+    {
+      "identifier": "urn:air:registry.example.com:8080:ai-agents:translator-agent",
+      "displayName": "Translation Agent",
+      "type": "application/a2a-agent-card+json",
+      "url": "http://registry.example.com:8080/.well-known/agents/ai-agents/translator-agent",
+      "description": "Translates text between languages",
+      "capabilities": ["translation"],
+      "version": "1.0.0",
+      "updatedAt": "2026-09-01T10:15:30Z",
+      "tags": ["apicurio.agent.visibility=public", "department=localization"],
+      "representativeQueries": [
+        "Translate this paragraph into Spanish",
+        "Which language is this text written in?"
+      ]
+    },
+    {
+      "identifier": "urn:air:registry.example.com:8080:ai-tools:catalog-lookup",
+      "displayName": "catalog_lookup",
+      "type": "application/mcp-server-card+json",
+      "url": "http://registry.example.com:8080/.well-known/mcp-tools/ai-tools/catalog-lookup",
+      "description": "Look up entries in the product catalog",
+      "capabilities": [],
+      "version": "1.0.0",
+      "updatedAt": "2026-08-28T08:00:00Z"
+    },
+    {
+      "identifier": "urn:air:registry.example.com:8080:ai-skills:pdf-processing",
+      "displayName": "pdf-processing",
+      "type": "application/agent-skills+md",
+      "url": "http://registry.example.com:8080/apis/registry/v3/groups/ai-skills/artifacts/pdf-processing/versions/branch=latest/content",
+      "description": "Extract text from PDF files",
+      "capabilities": [],
+      "updatedAt": "2026-09-02T09:30:00Z",
+      "tags": ["apicurio.agent.visibility=public", "allowed-tool=Bash(python3:*)", "allowed-tool=Read", "skill.license=Apache-2.0"]
+    }
+  ]
+}
+----
+
+Artifact entries::
+Each entry has an `identifier` in the `urn:air:<publisher>:<namespace>:<name>` form.
+Entries for `AGENT_CARD` artifacts use `application/a2a-agent-card+json`.
+Entries for `MCP_TOOL` artifacts use `application/mcp-server-card+json`.
+Entries for `SKILL` artifacts use `application/agent-skills+md`, the Markdown form of an Agent Skill defined by the ARD specification.
+{registry} stores a single `SKILL.md` file, so it does not emit the `+json`, `+zip` or `+gzip` variants.
++
+IMPORTANT: Skills are executable instructions for AI agents, and `allowed-tools` pre-approves the tools that an agent may run with them.
+{registry} checks the format of a skill and the compatibility of its versions, not its safety: it does not review what the instructions tell an agent to do.
+Review a skill before you let an agent use it, as you would review code.
+
+For a `SKILL` entry, `capabilities` is empty.
+For an Agent Card, `capabilities` lists what the agent offers, namely its skill IDs.
+`allowed-tools` instead lists what a skill is allowed to call, so {registry} publishes each token as its own `allowed-tool=<token>` tag rather than mixing the two meanings in one field.
+
+Registry entry::
+When `apicurio.ard.enabled=true`, the first entry in the catalog has the type `application/ai-registry+json` and identifies the registry.
+This entry points to the `/.well-known/ard/search` endpoint.
+A crawler that retrieves only the static catalog can discover the search API from this entry, as defined by the ARD specification.
+
+.AI Catalog entry fields
+[cols="1,3",options="header"]
+|===
+|Field |Source
+
+|`identifier`
+|`urn:air:<publisher>:<groupId>:<artifactId>`. The publisher segment is the value of `apicurio.ai-catalog.publisher-domain`. When the property is not set, {registry} uses the `X-Forwarded-Host` header if present, otherwise the request host and port. Artifacts in the default group use `default` as the group segment.
+
+|`displayName`
+|The `name` field of the Agent Card, the `title` and then `name` field of the MCP tool definition, or the `name` in the `SKILL.md` frontmatter. Falls back to the artifact name.
+
+|`type`
+|`application/a2a-agent-card+json` for `AGENT_CARD` artifacts, `application/mcp-server-card+json` for `MCP_TOOL` artifacts, and `application/agent-skills+md` for `SKILL` artifacts.
+
+|`url`
+|The `/.well-known/agents/` or `/.well-known/mcp-tools/` endpoint that serves the Agent Card or MCP tool content.
+For `SKILL` artifacts, the v3 content endpoint of the latest enabled version: `/apis/registry/v3/groups/<groupId>/artifacts/<artifactId>/versions/branch=latest/content`.
+A dedicated skills discovery endpoint is not implemented yet.
+
+|`description`
+|The artifact description. For `SKILL` artifacts, the `description` in the `SKILL.md` frontmatter is used when the artifact has none.
+
+|`capabilities`
+|The skill IDs from the Agent Card `skills` array. Empty for MCP tool and `SKILL` entries.
+
+|`version`
+|The `version` field of the artifact content, when present. Omitted for `SKILL` artifacts, whose frontmatter has no version field.
+
+|`updatedAt`
+|The artifact modification time as an ISO-8601 instant.
+
+|`tags`
+|The artifact labels as `key=value` strings, plus `allowed-tool=<token>` for each `allowed-tools` token and `skill.license=<value>` for a `SKILL` artifact whose frontmatter declares a license. Omitted when there is nothing to report.
+
+|`representativeQueries`
+|Up to five sample queries taken from the `examples` arrays of the Agent Card skills. Omitted when no skill declares examples, and never set for MCP tool or `SKILL` entries.
+|===
+
+Media type of a `SKILL` entry::
+The `type` of a `SKILL` entry is `application/agent-skills+md`, the ARD media type for an Agent Skill.
+Its `url` is the v3 content endpoint, which serves the stored `SKILL.md` with the content type it was stored with, normally `text/markdown`.
+The two values describe different things: the entry `type` identifies the resource, as described by section 3.3 of the ARD specification, while the URL serves the registry's stored representation of that resource.
+{registry} stores a `SKILL.md` file as Markdown, so the content endpoint returns `text/markdown`.
+
+Artifact visibility::
+{registry} filters Agent Card and `SKILL` entries by the `apicurio.agent.visibility` label with the same rules as `/.well-known/agents`.
+{registry} does not filter MCP tool entries by visibility, even when the artifact carries an `apicurio.agent.visibility` label: the visibility model applies only to Agent Cards and `SKILL` artifacts.
+When no authentication mechanism is configured, {registry} applies no visibility filtering.
++
+The visibility label filters discovery listings only.
+It does not protect an entry's `url`: fetching a `SKILL` content URL requires Read permission on the artifact, and the v3 content endpoint enforces that permission independently of the label.
+
+Authorization::
+Both endpoints require read-level authorization when authentication is enabled.
+Anonymous clients can read them only if `apicurio.auth.anonymous-read-access.enabled` is `true`.
+The same documents are also available at `/apis/registry/v3/well-known/ai-catalog.json` and `/apis/registry/v3/well-known/ard.json`.
+
+// ref-ard-search-api

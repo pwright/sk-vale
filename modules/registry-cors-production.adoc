@@ -1,0 +1,44 @@
+[id="registry-cors-production_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= CORS configuration for production
+
+[role="_abstract"]
+In production, explicitly list the origins that are allowed to access the {registry} REST API.
+
+TIP: If you deploy {registry} by using the {kubernetes} Operator, automatic CORS origin detection is available based on your Ingress configuration, and you often do not need to configure CORS manually.
+
+When {registry} runs behind an HTTPS reverse proxy and you set `APICURIO_URL_OVERRIDE_HOST` to the proxy host name, {registry} adds the `http://` and `https://` origins for that host to the allowed origins. If you also set `APICURIO_URL_OVERRIDE_PORT`, the origins include that port unless it is `80` or `443`. Set `QUARKUS_HTTP_CORS_ORIGINS` only for other origins, such as a browser application on a different host.
+
+To allow a single origin:
+
+[source,yaml]
+----
+services:
+  apicurio-registry:
+    image: apicurio/apicurio-registry:latest-snapshot
+    environment:
+      QUARKUS_HTTP_CORS_ORIGINS: "https://my-app.example.com"
+    ports:
+      - "8080:8080"
+----
+
+To allow multiple origins, separate them with commas:
+
+[source,yaml]
+----
+services:
+  apicurio-registry:
+    image: apicurio/apicurio-registry:latest-snapshot
+    environment:
+      QUARKUS_HTTP_CORS_ORIGINS: "https://my-app.example.com,https://admin.example.com"
+    ports:
+      - "8080:8080"
+----
+
+[role="_additional-resources"]
+.Additional resources
+* xref:registry-cors-operator_{context}[]
+
+
+
+// ref-registry-cors-authentication

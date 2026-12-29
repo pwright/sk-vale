@@ -1,0 +1,19 @@
+[id="gitops-multi-replica-deployment_{context}_{context}"]
+:_mod-docs-content-type: CONCEPT
+= Deployment model
+
+[role="_abstract"]
+In a {kubernetes} deployment, a *replica* is one copy of the registry pod. A Deployment with `replicas: 3` runs three identical pods, and a Service spreads incoming requests across them. When you run GitOps storage with multiple replicas, each replica operates independently with its own volume and its own sync sidecar.
+
+*Architecture*
+
+Each replica has:
+
+* Its own `emptyDir` volume, created empty when the pod starts and deleted with the pod.
+* Its own sync sidecar (`apicurio-registry-gitops-sync`), which clones the configured repositories into that volume.
+
+No replica reads another replica's volume. Every sidecar independently clones and fetches the same remote repositories, so all replicas converge on the same data. For a few seconds after a change, different replicas can serve different commits. This is the *convergence window*, described below.
+
+In pull mode, this design avoids any single point of failure: if one pod is lost, its replacement clones the repositories again from the remote. No `ReadWriteMany` storage or cross-pod coordination is required. In push mode, an `emptyDir` volume is deleted with the pod, and the sidecar has no remote to clone from, so a pod replacement starts with an empty repository. See <<gitops-modes-and-replicas_{context}>> for details.
+
+

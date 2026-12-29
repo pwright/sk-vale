@@ -1,0 +1,29 @@
+[id="gitops-export-format-overview_{context}_{context}"]
+= Overview of the GitOps export format
+
+
+The GitOps export produces a ZIP file containing `*.registry.yaml` metadata files and raw content files that follow the GitOps v1 data model.
+The ZIP layout uses a shared `content/` directory for all artifact content, eliminating duplication when multiple artifacts reference the same content.
+
+.ZIP layout
+[source]
+----
+registry.registry.yaml           <1>
+content/                          <2>
+  {contentId}.avsc
+  {contentId}.json
+  {contentId}.content.registry.yaml  <3>
+{groupId}/
+  {groupId}.registry.yaml         <4>
+  {artifactId}/
+    {artifactId}.registry.yaml    <5>
+----
+<1> Registry-level metadata: registry ID, global rules, and configuration properties.
+<2> Shared content directory containing all artifact content files, named by content ID and file extension.
+<3> Content metadata file: preserves the `contentId` for round-trip fidelity, and includes artifact references when present.
+<4> Group-level metadata: group description, labels, and group rules.
+<5> Artifact-level metadata: artifact type, versions (with relative paths to shared content), and artifact rules.
+
+The `registryId` in `registry.registry.yaml` defaults to `main`, matching the default value of `apicurio.polling-storage.id`.
+If your target GitOps registry uses a different registry ID, edit `registry.registry.yaml` after extracting the ZIP and change `registryId` to match.
+

@@ -1,0 +1,33 @@
+[id="operator-cr-status_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= Custom resource status
+
+[role="_abstract"]
+The {operator} reports the state of each `ApicurioRegistry3` resource in `status.conditions`. Each condition has a `type`, a `status` of `True`, `False`, or `Unknown`, a `reason`, a human-readable `message`, a `lastTransitionTime`, and a `lastUpdateTime`. The `status.observedGeneration` field records the generation of the resource that the status describes.
+
+.Status conditions
+[id="operator-status-conditions_{context}",cols="1,3",options="header"]
+|===
+|Condition type
+|Meaning
+
+|`Ready`
+|Always reported. `True` with reason `ActiveDeploymentsAvailable` when all active Deployments of the instance are available. `False` with reason `ActiveDeploymentUnavailable` when at least one Deployment is not available. The message names the unavailable Deployments.
+
+|`ValidationError`
+|Reported only while it is `True`, with reason `Error`. The custom resource contains an invalid combination of fields. For example, the custom resource sets both `replicas` and `autoscaling` on one component, has a container without a name in `podTemplateSpec`, or sets environment variables on the component container in `podTemplateSpec` instead of in `env`. With GitOps storage in push mode, the {operator} also reports this condition when `spec.app.replicas` is greater than 1 or `spec.app.autoscaling.enabled` is `true`, and still deploys the app component with one replica. The message lists the validation errors.
+
+|`OperatorError`
+|Reported only while it is `True`. The {operator} encountered an unexpected error while reconciling the resource. The reason is the name of the exception class, or `AggregatedOperatorException` when there is more than one error. The message contains the error details.
+|===
+
+To inspect the conditions of an instance, display the resource and read its `status.conditions` field:
+
+[source,bash,subs="attributes"]
+----
+{kubernetes-client} get apicurioregistries3 example-registry -o yaml
+----
+
+You can also use the short name `registry3` in place of `apicurioregistries3`.
+
+// ref-operator-for-developers

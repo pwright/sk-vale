@@ -1,0 +1,62 @@
+[id="disabling-http-response-compression_{context}_{context}"]
+:_mod-docs-content-type: PROCEDURE
+= Disabling HTTP response compression at runtime
+
+[role="_abstract"]
+You can turn gzip compression of REST API responses off and on without restarting {registry} by changing the dynamic `apicurio.rest.compression.enabled` property. Disable it when a proxy in front of {registry} already compresses responses, or when you need to inspect uncompressed responses.
+
+Request decompression stays active regardless of this setting.
+
+.Prerequisites
+* You have administrator access to the {registry} instance.
+* The {registry} version is 3.3.2 or later.
+
+.Procedure
+. Check the current value of the property:
++
+[source,bash]
+----
+$ curl http://localhost:8080/apis/registry/v3/admin/config/properties/apicurio.rest.compression.enabled
+----
++
+The response is a JSON object with `name`, `value`, `type`, `label`, and `description` fields. The default `value` is `"true"`.
+. Set the property to `false` by using the admin configuration REST API:
++
+[source,bash]
+----
+$ curl -X PUT -H "Content-Type: application/json" \
+  -d '{"value": "false"}' \
+  http://localhost:8080/apis/registry/v3/admin/config/properties/apicurio.rest.compression.enabled
+----
++
+Alternatively, use the CLI:
++
+[source,bash]
+----
+$ acr server-config set apicurio.rest.compression.enabled false
+----
++
+To use the {registry} web console instead, click the *Settings* tab, and in the *Additional properties* section, set the *Compression* switch to *Off*.
++
+{registry} stores the value in its storage, so the setting persists across restarts. Other replicas apply the change within the configuration refresh interval, which is one minute by default.
+. To restore the default, reset the property:
++
+[source,bash]
+----
+$ acr server-config reset apicurio.rest.compression.enabled
+----
++
+The equivalent REST API call is `DELETE /apis/registry/v3/admin/config/properties/apicurio.rest.compression.enabled`.
+
+.Verification
+* A request that includes the `Accept-Encoding: gzip` header returns a response without a `Content-Encoding` header while the property is `false`.
+
+[role="_additional-resources"]
+.Additional resources
+* xref:verifying-http-compression_{context}[]
+ifndef::service-registry-downstream[]
+* {managing-registry-artifacts-ui}
+endif::[]
+
+
+// proc-verifying-http-compression

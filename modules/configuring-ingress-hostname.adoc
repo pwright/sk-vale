@@ -1,0 +1,76 @@
+[id="configuring-ingress-hostname_{context}_{context}"]
+:_mod-docs-content-type: REFERENCE
+= Ingress hostname, class, and TLS configuration
+
+[role="_abstract"]
+You can specify the Ingress hostname and IngressClass for each component, and configure TLS on the operator-managed Ingress.
+
+[source,yaml]
+----
+apiVersion: registry.apicur.io/v1
+kind: ApicurioRegistry3
+metadata:
+  name: example-registry
+spec:
+  app:
+    ingress:
+      host: registry-api.example.com
+      ingressClassName: nginx
+      annotations:
+        nginx.org/proxy-connect-timeout: "30s"
+  ui:
+    ingress:
+      host: registry-ui.example.com
+      ingressClassName: nginx
+      annotations:
+        nginx.org/proxy-connect-timeout: "30s"
+----
+
+To configure TLS on the operator-managed Ingress of a component, set the following fields in the `ingress` section of the component. Without these fields, the {operator} creates a plain HTTP Ingress.
+
+`tlsSecretName`:: Name of a Secret of type `kubernetes.io/tls` in the namespace of the custom resource. The {operator} adds a `tls` section to the Ingress that references this Secret and the configured `host`.
+`tlsTermination`:: TLS termination type: `edge`, `passthrough`, or `reencrypt`. The {operator} sets the `route.openshift.io/termination` annotation on the Ingress to this value. On OpenShift, the annotation controls the TLS termination of the Route that OpenShift generates from the Ingress.
+
+With edge termination, TLS ends at the Ingress or Route, and traffic to the {registry} pod uses HTTP. Do not configure application TLS (`spec.app.tls`). By default, the {operator} sets the `REGISTRY_API_URL` environment variable of the UI to an `http://` URL, so set the variable to the HTTPS URL of the API:
+
+[source,yaml]
+----
+spec:
+  app:
+    ingress:
+      host: registry-api.example.com
+      tlsTermination: edge
+      tlsSecretName: registry-tls-cert
+  ui:
+    ingress:
+      host: registry-ui.example.com
+      tlsTermination: edge
+      tlsSecretName: registry-tls-cert
+    env:
+      - name: REGISTRY_API_URL
+        value: https://registry-api.example.com/apis/registry/v3
+----
+
+With passthrough termination, the encrypted traffic passes through the Ingress or Route to the {registry} pod, so you must also configure application TLS. When you configure the application keystore, the {operator} points the Ingress backend at the `https` port of the application Service:
+
+[source,yaml]
+----
+spec:
+  app:
+    ingress:
+      host: registry-api.example.com
+      tlsTermination: passthrough
+      tlsSecretName: registry-tls-cert
+    tls:
+      insecureRequests: disabled
+      keystoreSecretRef:
+        name: registry-keystore
+        key: keystore.p12
+      keystorePasswordSecretRef:
+        name: registry-keystore
+        key: keystore.password
+----
+
+Set `REGISTRY_API_URL` for the UI as for edge termination. For the application TLS fields, see xref:configuring-app-tls_{context}[].
+
+// ref-disabling-operator-ingress
